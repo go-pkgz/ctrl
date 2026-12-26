@@ -42,8 +42,6 @@ func Example_gracefulShutdownWithCallbacks() {
 		ctrl.WithTimeout(3*time.Second),
 		ctrl.WithOnShutdown(func(sig os.Signal) {
 			fmt.Printf("Shutdown initiated by signal: %v\n", sig)
-			fmt.Println("Closing database connections...")
-			time.Sleep(10 * time.Millisecond) // Simulate work
 		}),
 		ctrl.WithOnForceExit(func() {
 			fmt.Println("Forced shutdown - cleanup incomplete!")

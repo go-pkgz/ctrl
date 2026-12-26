@@ -171,7 +171,6 @@ ctx, cancel := ctrl.GracefulShutdown(
     ctrl.WithExitCode(2),
     ctrl.WithOnShutdown(func(sig os.Signal) {
         log.Printf("shutting down due to %s signal", sig)
-        database.Close()
     }),
     ctrl.WithOnForceExit(func() {
         log.Printf("force exiting after timeout")
@@ -242,7 +241,8 @@ func startServer() error {
     }
     
     // Run server
-    errCh := ctrl.RunHTTPServerWithContext(ctx, server, server.ListenAndServe)
+    errCh := ctrl.RunHTTPServerWithContext(ctx, server, server.ListenAndServe,
+        ctrl.WithHTTPShutdownTimeout(5*time.Second))
     
     // Wait for shutdown
     return <-errCh
@@ -271,6 +271,9 @@ func main() {
     
     // Context was canceled, services will be shutting down
     log.Println("waiting for all services to complete shutdown")
+    httpServer.Wait()
+    grpcServer.Wait()
+    cacheService.Wait()
     
     // Additional cleanup if needed
     database.Close()
@@ -338,7 +341,7 @@ WithLogger(logger *slog.Logger)
    ctrl.WithTimeout(30*time.Second)
    ```
 
-3. **HTTP Server Context**: Create a separate context for each server
+3. **HTTP Server Options**: Set the shutdown timeout for each server
    ```go
    // Each server gets its own timeout and configuration
    apiErrCh := ctrl.RunHTTPServerWithContext(ctx, apiServer, apiServer.ListenAndServe,
@@ -348,18 +351,22 @@ WithLogger(logger *slog.Logger)
        ctrl.WithHTTPShutdownTimeout(5*time.Second))
    ```
 
-4. **Shutdown Callbacks**: Use for resource cleanup
+4. **Resource Cleanup**: Release resources after the server has returned its result. The `WithOnShutdown` callback is called before the context is canceled, while the server still handles requests. The timeout of `GracefulShutdown` has to be longer than the one of the HTTP shutdown, with time left for the cleanup, otherwise the process can exit before it is done. Both are 10 seconds by default
    ```go
-   ctrl.WithOnShutdown(func(sig os.Signal) {
-       // Close database connections
-       db.Close()
-       
-       // Flush logs
-       logger.Sync()
-       
-       // Release other resources
-       cache.Clear()
-   })
+   // Wait for the server to stop, or for the error if the shutdown timeout expires.
+   // In this case some requests may still be running
+   if err := <-errCh; err != nil {
+       log.Printf("server error: %v", err)
+   }
+   
+   // Close database connections
+   db.Close()
+   
+   // Flush logs
+   logger.Sync()
+   
+   // Release other resources
+   cache.Clear()
    ```
 
 ## Error Handling

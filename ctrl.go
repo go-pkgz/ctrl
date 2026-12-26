@@ -69,7 +69,6 @@
 //	    ctrl.WithExitCode(2),
 //	    ctrl.WithOnShutdown(func(sig os.Signal) {
 //	        log.Printf("shutting down due to %s signal", sig)
-//	        database.Close()
 //	    }),
 //	    ctrl.WithOnForceExit(func() {
 //	        log.Printf("force exiting after timeout")
@@ -92,7 +91,8 @@
 //
 //	ctx, cancel := ctrl.GracefulShutdown(ctrl.WithTimeout(10*time.Second))
 //	defer cancel()
-//	errCh := ctrl.RunHTTPServerWithContext(ctx, server, server.ListenAndServe)
+//	errCh := ctrl.RunHTTPServerWithContext(ctx, server, server.ListenAndServe,
+//	    ctrl.WithHTTPShutdownTimeout(5*time.Second))
 //	if err := <-errCh; err != nil {
 //	    log.Fatalf("server error: %v", err)
 //	}
