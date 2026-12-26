@@ -335,7 +335,7 @@ WithLogger(logger *slog.Logger)
 2. **Graceful Shutdown**: Allow sufficient time for connections to close
    ```go
    // Shorter timeout for development
-   ctrl.WithTimeout(5*time.Second)
+   ctrl.WithTimeout(15*time.Second)
    
    // Longer timeout for production with many connections
    ctrl.WithTimeout(30*time.Second)
@@ -343,7 +343,7 @@ WithLogger(logger *slog.Logger)
 
 3. **HTTP Server Options**: Set the shutdown timeout for each server
    ```go
-   // Each server gets its own timeout and configuration
+   // allow enough time in GracefulShutdown for the longest HTTP shutdown plus cleanup
    apiErrCh := ctrl.RunHTTPServerWithContext(ctx, apiServer, apiServer.ListenAndServe,
        ctrl.WithHTTPShutdownTimeout(10*time.Second))
    
