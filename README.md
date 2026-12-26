@@ -179,6 +179,8 @@ ctx, cancel := ctrl.GracefulShutdown(
 )
 ```
 
+Calling `cancel` cancels the context without running the `WithOnShutdown` callback, starting the forced exit timer, or disabling signal handling. The first configured signal still runs the callback. After the callback returns, the timeout or a second signal, whichever comes first, runs the `WithOnForceExit` callback and ends the process, unless `WithoutForceExit` is set. Call `GracefulShutdown` once per process: each call registers its own signal handler, and `cancel` does not remove it.
+
 ## Install and update
 
 ```bash
